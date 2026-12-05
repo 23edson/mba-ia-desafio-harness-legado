@@ -84,7 +84,7 @@ export class TicketService {
       throw new HttpError(409, 'invalid_transition', 'Chamado resolvido não pode ser assumido')
     }
     const updated = await this.tickets.update(id, { status: 'in_progress', assigneeId: user.id })
-    notifyAssignee(updated, user.id)
+    notifyAssignee(formatTicketRef(updated), user.id)
     return updated
   }
 
