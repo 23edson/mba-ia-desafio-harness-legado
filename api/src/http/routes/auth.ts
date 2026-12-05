@@ -7,7 +7,7 @@ import {
   registerSchema,
 } from '../../services/auth-service'
 import { asyncHandler, HttpError } from '../errors'
-import { requireAuth, signToken } from '../middlewares/auth'
+import { getAuthUser, requireAuth, signToken } from '../middlewares/auth'
 
 export function createAuthRouter(authService: AuthService) {
   const router = Router()
@@ -50,7 +50,7 @@ export function createAuthRouter(authService: AuthService) {
     '/me',
     requireAuth,
     asyncHandler(async (req, res) => {
-      res.json(await authService.getProfile(req.user.id))
+      res.json(await authService.getProfile(getAuthUser(req).id))
     }),
   )
 

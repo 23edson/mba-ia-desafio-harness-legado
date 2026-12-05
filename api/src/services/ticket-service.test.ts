@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { TicketService, formatTicketRef } from './ticket-service'
 import { AppError } from '../domain/errors'
-import { CurrentUser, Ticket } from '../domain/ticket'
-import { TicketFilter, TicketRepository, TicketUpdate } from '../repositories/ticket-repository'
-import { ReplyRepository } from '../repositories/reply-repository'
+import type { CurrentUser, Role, Ticket, TicketReply } from '../domain/ticket'
+import type { ReplyRepository } from '../repositories/reply-repository'
+import type { TicketFilter, TicketRepository, TicketUpdate } from '../repositories/ticket-repository'
 
 class FakeTicketRepository implements TicketRepository {
   items: Ticket[] = []
@@ -54,10 +54,15 @@ class FakeTicketRepository implements TicketRepository {
 }
 
 class FakeReplyRepository implements ReplyRepository {
-  items: any[] = []
+  items: TicketReply[] = []
 
-  async create(data: { ticketId: string; authorId: string; body: string }) {
-    const reply = { id: `reply-${this.items.length + 1}`, ...data, createdAt: new Date() }
+  async create(data: { ticketId: string; authorId: string; body: string }): Promise<TicketReply> {
+    const reply: TicketReply = {
+      id: `reply-${this.items.length + 1}`,
+      ...data,
+      createdAt: new Date(),
+      author: { id: data.authorId, name: 'Test', role: 'customer' as Role },
+    }
     this.items.push(reply)
     return reply
   }
@@ -70,10 +75,11 @@ const otherAgent: CurrentUser = { id: 'a2', role: 'agent' }
 const admin: CurrentUser = { id: 'adm', role: 'admin' }
 
 async function expectHttpError(promise: Promise<unknown>, status: number, code: string) {
-  const err: any = await promise.catch((e) => e)
+  const err = await promise.catch((e: unknown) => e)
   expect(err).toBeInstanceOf(AppError)
-  expect(err.status).toBe(status)
-  expect(err.code).toBe(code)
+  const appErr = err as AppError
+  expect(appErr.status).toBe(status)
+  expect(appErr.code).toBe(code)
 }
 
 describe('TicketService', () => {

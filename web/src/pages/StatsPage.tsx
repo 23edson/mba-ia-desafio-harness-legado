@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getCurrentUser } from '../api/auth'
-import { getStats, Stats } from '../api/stats'
+import { getStats, type Stats } from '../api/stats'
 import { categoryLabels, priorityLabels, statusLabels } from '../utils/format'
 
 function StatsTable({ title, data, labels }: { title: string; data: Record<string, number>; labels: Record<string, string> }) {
@@ -26,12 +26,14 @@ export default function StatsPage() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [error, setError] = useState('')
 
+  const role = user?.role
+
   useEffect(() => {
-    if (user?.role !== 'admin') return
+    if (role !== 'admin') return
     getStats()
       .then(setStats)
       .catch((err) => setError(err.message))
-  }, [])
+  }, [role])
 
   if (user?.role !== 'admin') return <p className="error">Acesso restrito ao admin.</p>
   if (error) return <p className="error">{error}</p>

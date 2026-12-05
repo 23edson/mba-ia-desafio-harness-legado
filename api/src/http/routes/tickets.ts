@@ -1,11 +1,12 @@
 import { Router } from 'express'
 import multer from 'multer'
+import type { Ticket, TicketReply } from '../../domain/ticket'
 import type { AttachmentService } from '../../services/attachment-service'
 import type { TicketService } from '../../services/ticket-service'
-import { asyncHandler } from '../errors'
-import { requireAuth } from '../middlewares/auth'
+import { asyncHandler, HttpError } from '../errors'
+import { getAuthUser, requireAuth } from '../middlewares/auth'
 
-function toTicketJson(t: any) {
+function toTicketJson(t: Ticket) {
   return {
     id: t.id,
     title: t.title,
@@ -21,7 +22,7 @@ function toTicketJson(t: any) {
   }
 }
 
-function toReplyJson(r: any) {
+function toReplyJson(r: TicketReply) {
   return {
     id: r.id,
     ticketId: r.ticketId,
@@ -41,7 +42,9 @@ export function createTicketsRouter(ticketService: TicketService, attachmentServ
   router.get(
     '/',
     asyncHandler(async (req, res) => {
-      const result = await ticketService.list(req.user, req.query)
+      const status = typeof req.query.status === 'string' ? req.query.status : undefined
+      const page = typeof req.query.page === 'string' ? req.query.page : undefined
+      const result = await ticketService.list(getAuthUser(req), { status, page })
       res.json({ ...result, items: result.items.map(toTicketJson) })
     }),
   )
@@ -49,7 +52,7 @@ export function createTicketsRouter(ticketService: TicketService, attachmentServ
   router.post(
     '/',
     asyncHandler(async (req, res) => {
-      const ticket = await ticketService.create(req.user, req.body)
+      const ticket = await ticketService.create(getAuthUser(req), req.body)
       res.status(201).json(toTicketJson(ticket))
     }),
   )
@@ -57,7 +60,8 @@ export function createTicketsRouter(ticketService: TicketService, attachmentServ
   router.get(
     '/:id',
     asyncHandler(async (req, res) => {
-      const ticket = await ticketService.getDetails(req.user, req.params.id)
+      const ticket = await ticketService.getDetails(getAuthUser(req), req.params.id)
+      if (!ticket) throw new HttpError(404, 'not_found', 'Chamado não encontrado')
       res.json({
         ...toTicketJson(ticket),
         replies: ticket.replies.map(toReplyJson),
@@ -69,7 +73,7 @@ export function createTicketsRouter(ticketService: TicketService, attachmentServ
   router.post(
     '/:id/assign',
     asyncHandler(async (req, res) => {
-      const ticket = await ticketService.assign(req.user, req.params.id)
+      const ticket = await ticketService.assign(getAuthUser(req), req.params.id)
       res.json(toTicketJson(ticket))
     }),
   )
@@ -77,7 +81,7 @@ export function createTicketsRouter(ticketService: TicketService, attachmentServ
   router.post(
     '/:id/resolve',
     asyncHandler(async (req, res) => {
-      const ticket = await ticketService.resolve(req.user, req.params.id)
+      const ticket = await ticketService.resolve(getAuthUser(req), req.params.id)
       res.json(toTicketJson(ticket))
     }),
   )
@@ -85,7 +89,7 @@ export function createTicketsRouter(ticketService: TicketService, attachmentServ
   router.post(
     '/:id/replies',
     asyncHandler(async (req, res) => {
-      const reply = await ticketService.addReply(req.user, req.params.id, req.body)
+      const reply = await ticketService.addReply(getAuthUser(req), req.params.id, req.body)
       res.status(201).json(toReplyJson(reply))
     }),
   )
@@ -94,7 +98,7 @@ export function createTicketsRouter(ticketService: TicketService, attachmentServ
     '/:id/attachments',
     upload.single('file'),
     asyncHandler(async (req, res) => {
-      const attachment = await attachmentService.upload(req.user, req.params.id, req.file)
+      const attachment = await attachmentService.upload(getAuthUser(req), req.params.id, req.file)
       res.status(201).json(attachment)
     }),
   )
@@ -102,7 +106,7 @@ export function createTicketsRouter(ticketService: TicketService, attachmentServ
   router.post(
     '/:id/suggest-reply',
     asyncHandler(async (req, res) => {
-      const suggestion = await ticketService.suggestReply(req.user, req.params.id)
+      const suggestion = await ticketService.suggestReply(getAuthUser(req), req.params.id)
       res.json({ suggestion })
     }),
   )
