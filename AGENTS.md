@@ -9,10 +9,11 @@ Porta de entrada para agentes neste repositório (`CLAUDE.md` e `GEMINI.md` apon
 - `kit-gates/`: validador oficial dos gates (`bash kit-gates/verificar.sh . "<comando>"`).
 
 ## Comandos Atuais
-- **Instalar sem alterar lockfiles** (exige Node `>= 22`): `npm ci` em `api/`, `web/` e `blackbox/`.
+- **Subir ambiente completo** (exige Node `>= 22` e Docker): `./scripts/up.sh`
+- **Derrubar ambiente da cópia atual**: `./scripts/down.sh`
+- **Instalar sem alterar lockfiles**: `npm ci` em `api/`, `web/` e `blackbox/`.
 - **Typecheck**: `npx tsc --noEmit` em `api/` e `web/`.
 - **Testes unitários da API**: `npm test` em `api/`.
-- **Subida manual atual**: `docker compose up -d`, `npx prisma migrate deploy && npm run seed` em `api/`, `npm run dev` e `npm run worker` em `api/`, `npm run dev` em `web/` (substituído na Fase 2 por scripts únicos).
 - **IA**: modo fake por padrão (`AI_MODE=fake`), sem chave externa.
 
 ## Contas da Seed
@@ -38,6 +39,7 @@ Porta de entrada para agentes neste repositório (`CLAUDE.md` e `GEMINI.md` apon
 4. **Incidentes**: erro real de agente gera ajuste dedicado no harness + registro com hash em [docs/incidentes.md](./docs/incidentes.md).
 
 ## Detalhes (*Progressive Disclosure*)
+- Ambiente e isolamento de worktrees: [docs/ambiente.md](./docs/ambiente.md)
 - Camadas e responsabilidades: [docs/arquitetura.md](./docs/arquitetura.md)
 - Regras detalhadas dos gates: [docs/regras-gates.md](./docs/regras-gates.md)
 - Histórico de incidentes: [docs/incidentes.md](./docs/incidentes.md)
