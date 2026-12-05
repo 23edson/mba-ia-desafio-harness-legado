@@ -13,7 +13,7 @@ import { createHealthRouter } from './routes/health'
 import { createStatsRouter } from './routes/stats'
 import { createTicketsRouter } from './routes/tickets'
 
-export type AppDeps = {
+type AppDeps = {
   authService: AuthService
   ticketService: TicketService
   attachmentService: AttachmentService

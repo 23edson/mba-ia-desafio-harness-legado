@@ -2,7 +2,7 @@ import OpenAI from 'openai'
 import { env } from '../config/env'
 import { TICKET_CATEGORIES, TICKET_PRIORITIES, type TicketCategory, type TicketPriority } from '../domain/ticket'
 
-export type Classification = {
+type Classification = {
   category: TicketCategory
   priority: TicketPriority
 }
