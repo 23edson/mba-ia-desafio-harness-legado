@@ -32,5 +32,7 @@ Especificação das 10 invariantes obrigatórias (`G1`–`G10`) e das 3 regras p
 - **Regra**: `AGENTS.md` deve ter no máximo **60 linhas** e todos os caminhos de arquivos/pastas/scripts referenciados nele precisam existir no repositório.
 
 ## Como Verificar
-- Kit oficial contra o comando de gates (após Fase 3): `bash kit-gates/verificar.sh . "<comando de gates>"`
+- Rodar todos os gates (`G1`–`G13`): `./scripts/gates.sh`
+- Kit oficial contra o comando de gates: `bash kit-gates/verificar.sh . "./scripts/gates.sh"`
+- Aplicar/desfazer violação das regras próprias: `./scripts/violacao.sh <G11|G12|G13> <aplicar|desfazer>`
 - Busca manual de supressões: `git grep -n -E "eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck" -- api/src web/src`

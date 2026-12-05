@@ -291,6 +291,7 @@ async function cmdUp() {
       writeJson(ENV_JSON_PATH, cfg)
       writeApiEnv(cfg)
 
+      ensureDeps('.', 'eslint')
       ensureDeps('api', 'tsx')
       ensureDeps('web', 'vite')
 

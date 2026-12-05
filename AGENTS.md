@@ -11,8 +11,9 @@ Porta de entrada para agentes neste repositório (`CLAUDE.md` e `GEMINI.md` apon
 ## Comandos Atuais
 - **Subir ambiente completo** (exige Node `>= 22` e Docker): `./scripts/up.sh`
 - **Derrubar ambiente da cópia atual**: `./scripts/down.sh`
-- **Instalar sem alterar lockfiles**: `npm ci` em `api/`, `web/` e `blackbox/`.
-- **Typecheck**: `npx tsc --noEmit` em `api/` e `web/`.
+- **Rodar todos os gates (`G1`–`G13`)**: `./scripts/gates.sh` (hook `pre-commit` roda `G1`+`G2`)
+- **Testar regras próprias (`G11`–`G13`)**: `./scripts/violacao.sh <G11|G12|G13> <aplicar|desfazer>`
+- **Instalar sem alterar lockfiles**: `npm ci` em `.`, `api/`, `web/` e `blackbox/`.
 - **Testes unitários da API**: `npm test` em `api/`.
 - **IA**: modo fake por padrão (`AI_MODE=fake`), sem chave externa.
 

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "includeEntryExports": true,
+  "workspaces": {
+    "api": {
+      "entry": [
+        "src/main.ts",
+        "src/jobs/triage-worker.ts",
+        "prisma/seed.ts",
+        "src/**/*.test.ts",
+        "test/**/*.ts"
+      ],
+      "project": ["src/**/*.ts", "prisma/**/*.ts", "test/**/*.ts"]
+    },
+    "web": {
+      "entry": ["src/main.tsx", "vite.config.ts"],
+      "project": ["src/**/*.{ts,tsx}"]
+    }
+  }
+}
