@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..')
@@ -117,33 +118,36 @@ function checkEslint() {
 function checkG3() {
   const apiDir = path.join(ROOT_DIR, 'api')
   const vitestBin = path.join(apiDir, 'node_modules', '.bin', 'vitest')
-  const res = runCmd(vitestBin, ['run', '--reporter=json'], apiDir, { NODE_ENV: 'test' })
-  if (res.error) {
-    addViolation('G3', 'api/package.json', '(erro-de-ferramenta)')
-    return
-  }
-  const stdout = (res.stdout || '').trim()
-  const jsonStart = stdout.indexOf('{')
-  if (jsonStart === -1) {
-    if (res.status !== 0) addViolation('G3', 'api/package.json', '(erro-de-ferramenta)')
-    return
-  }
-  let report
+  const outFile = path.join(os.tmpdir(), `balcao-vitest-${process.pid}.json`)
   try {
-    report = JSON.parse(stdout.slice(jsonStart))
-  } catch {
-    if (res.status !== 0) addViolation('G3', 'api/package.json', '(erro-de-ferramenta)')
-    return
-  }
-  let failedCount = 0
-  for (const suite of report.testResults || []) {
-    if (suite.status === 'failed') {
-      failedCount++
-      addViolation('G3', suite.name)
+    const res = runCmd(vitestBin, ['run', '--reporter=json', `--outputFile=${outFile}`], apiDir, { NODE_ENV: 'test' })
+    if (res.error) {
+      addViolation('G3', 'api/package.json', '(erro-de-ferramenta)')
+      return
     }
-  }
-  if (res.status !== 0 && failedCount === 0) {
-    addViolation('G3', 'api/package.json', '(erro-de-ferramenta)')
+    if (!fs.existsSync(outFile)) {
+      if (res.status !== 0) addViolation('G3', 'api/package.json', '(erro-de-ferramenta)')
+      return
+    }
+    let report
+    try {
+      report = JSON.parse(fs.readFileSync(outFile, 'utf8'))
+    } catch {
+      if (res.status !== 0) addViolation('G3', 'api/package.json', '(erro-de-ferramenta)')
+      return
+    }
+    let failedCount = 0
+    for (const suite of report.testResults || []) {
+      if (suite.status === 'failed') {
+        failedCount++
+        addViolation('G3', suite.name)
+      }
+    }
+    if (res.status !== 0 && failedCount === 0) {
+      addViolation('G3', 'api/package.json', '(erro-de-ferramenta)')
+    }
+  } finally {
+    fs.rmSync(outFile, { force: true })
   }
 }
 
