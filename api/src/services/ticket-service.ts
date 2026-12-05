@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import { AppError } from '../domain/errors'
 import { type CurrentUser, type Ticket, TICKET_STATUSES, type TicketStatus } from '../domain/ticket'
-import { TicketRepository } from '../repositories/ticket-repository'
-import { ReplyRepository } from '../repositories/reply-repository'
+import { suggestReply as generateReplySuggestion } from '../integrations/ai-client'
+import type { ReplyRepository } from '../repositories/reply-repository'
+import type { TicketRepository } from '../repositories/ticket-repository'
+import type { UserRepository } from '../repositories/user-repository'
 import { notifyAssignee } from './notification-service'
 
 export const PAGE_SIZE = 20
@@ -35,6 +37,7 @@ export class TicketService {
   constructor(
     private tickets: TicketRepository,
     private replies: ReplyRepository,
+    private users?: UserRepository,
   ) {}
 
   async create(user: CurrentUser, input: unknown) {
@@ -113,5 +116,19 @@ export class TicketService {
       await this.tickets.update(id, { status: 'open' })
     }
     return reply
+  }
+
+  async suggestReply(user: CurrentUser, id: string): Promise<string> {
+    if (user.role === 'customer') {
+      throw new AppError(403, 'forbidden', 'Só atendentes e admins podem pedir sugestão')
+    }
+    const ticket = await this.getById(user, id)
+    const customer = this.users ? await this.users.findById(ticket.customerId) : null
+    const customerName = customer ? customer.name : 'cliente'
+    return generateReplySuggestion({
+      customerName,
+      title: ticket.title,
+      description: ticket.description,
+    })
   }
 }
