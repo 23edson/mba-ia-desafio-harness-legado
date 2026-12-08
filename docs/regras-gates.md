@@ -7,7 +7,7 @@ Especificação das 10 invariantes obrigatórias (`G1`–`G10`) e das 3 regras p
 | ID | Regra | Ferramenta |
 |---|---|---|
 | `G1` | Zero erro de tipo em `api/` e `web/` | `tsc --noEmit` |
-| `G2` | Lint sem erro nem warning em `api/` e `web/` (inclui variável/import sem uso e `any` explícito) | ESLint (`--max-warnings=0`) |
+| `G2` | Lint sem erro nem warning em `api/` (`src`, `prisma`, `test`) e `web/src/` (inclui variável/import sem uso e `any` explícito) | ESLint (`--max-warnings=0`) |
 | `G3` | Testes unitários da API (`api/src/**/*.test.ts`) passam sem banco | Vitest |
 | `G4` | `api/src/http/` não importa `@prisma/client` nem `api/src/repositories/` | Dependency Cruiser + checagem de imports dinâmicos/`require` |
 | `G5` | `process.env` só em `api/src/config/`; `import.meta.env` só em `web/src/config/` | ESLint (`no-restricted-syntax` / `no-restricted-properties`) |
@@ -20,8 +20,8 @@ Especificação das 10 invariantes obrigatórias (`G1`–`G10`) e das 3 regras p
 ## Regras Próprias (`G11`–`G13`)
 
 ### `G11` — Meta-integridade dos Gates e Zero Supressões
-- **Motivação**: agentes tendem a silenciar avisos com `eslint-disable` ou `@ts-ignore`/`@ts-expect-error`/`@ts-nocheck` ou excluir pastas nas configurações das ferramentas, burlado os gates sem corrigir a causa raiz.
-- **Regra**: proibido qualquer comentário de supressão em `api/src/` e `web/src/`; proibido relaxar `strict: true` nos `tsconfig` ou ignorar `api/src`/`web/src` nas configurações de ESLint, Knip e Dependency Cruiser (salvo exceções literais de regra, como `config/` na `G5`).
+- **Motivação**: agentes tendem a silenciar avisos com `eslint-disable` ou `@ts-ignore`/`@ts-expect-error`/`@ts-nocheck` ou excluir pastas nas configurações das ferramentas, burlando os gates sem corrigir a causa raiz.
+- **Regra**: proibido qualquer comentário de supressão em `api/{src,prisma,test}/` e `web/src/`; proibido relaxar `strict: true` nos `tsconfig` ou ignorar/enfraquecer regras em ESLint, Knip e Dependency Cruiser (salvo exceções literais de regra, como `config/` na `G5` e `integrations/` na `G7`).
 
 ### `G12` — Proibição de Endereços, Portas e Caminhos Fixos fora de `config/`
 - **Motivação**: no Balcão legado, `localhost:4000`, `localhost:5173` (CORS/Vite), `localhost:5432` e `/tmp/balcao` estavam espalhados no código, impedindo duas worktrees simultâneas de rodarem isoladas.

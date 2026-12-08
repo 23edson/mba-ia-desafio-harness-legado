@@ -28,7 +28,7 @@ Em um único comando, o `./scripts/up.sh` valida o Node `>= 22`, ativa o hook do
 - string de conexão do **Banco** e nome do projeto Docker (`balcao_<id>`);
 - caminho absoluto da pasta de **Anexos** daquela cópia (`.runtime/uploads`).
 
-Rodar `./scripts/up.sh` novamente sem derrubar antes reinicia apenas os processos da cópia mantendo dados e contas da seed intactos.
+Rodar `./scripts/up.sh` novamente sem derrubar antes reinicia apenas os processos da cópia, mantendo dados e contas da seed intactos.
 
 ### Derrubar o ambiente
 
@@ -36,7 +36,7 @@ Rodar `./scripts/up.sh` novamente sem derrubar antes reinicia apenas os processo
 ./scripts/down.sh
 ```
 
-Encerra somente a API, o worker, o front e o container Postgres da cópia atual, liberando as portas sem afetar outras worktrees em execução.
+Encerra somente a API, o worker, o front e o container Postgres da cópia atual, liberando as portas sem afetar outras worktrees em execução (os dados ficam preservados para re-subida; passe `--clean` para remover também o volume Docker da cópia).
 
 ### Rodar os gates
 
@@ -104,7 +104,7 @@ Os modelos ficam versionados fora de `src/` em [docs/regras-proprias/](./docs/re
 ## Decisões
 
 ### Isolamento entre cópias (worktrees)
-- **Identidade e portas livres via Node puro** ([scripts/lib/runtime.mjs](./scripts/lib/runtime.mjs)): sem depender de `lsof`, `flock`, `nc` ou `md5sum`, cada cópia gera um ID aleatório persistido em `.runtime/env.json`, escolhe `DB_PORT`, `API_PORT` e `WEB_PORT` livres usando `net.createServer()` sob locks atômicos (`mkdir` em `.runtime/lock` e `/tmp/balcao-ports.lock`), isola o container Postgres por `COMPOSE_PROJECT_NAME=balcao_<id>` e grava anexos em `<copia>/.runtime/uploads`.
+- **Identidade e portas livres via Node puro** ([scripts/lib/runtime.mjs](./scripts/lib/runtime.mjs)): sem depender de `lsof`, `flock`, `nc` ou `md5sum`, cada cópia gera um ID aleatório persistido em `.runtime/env.json`, escolhe `DB_PORT`, `API_PORT` e `WEB_PORT` livres usando `net.createServer()` sob locks atômicos (`mkdir` em `.runtime/lock` e `/tmp/balcao-ports.lock`), isola o container Postgres via `docker compose -p balcao_<id>` e grava anexos em `<copia>/.runtime/uploads`.
 - **Front e CORS dinâmicos**: `api/src/http/app.ts` lê `CORS_ORIGIN` de `api/src/config/env.ts`; o `up.sh` injeta `WEB_PORT` e `VITE_API_URL` no processo do Vite (`web/src/config/env.ts`).
 - **Processos e seed**: API, worker e Vite iniciam em grupos de processo separados (`detached: true`) e são encerrados pelo grupo (`process.kill(-pid)`) no `down.sh`; [api/prisma/seed.ts](./api/prisma/seed.ts) usa `upsert` e criação condicional de chamados iniciais para permitir re-subidas sem erro nem duplicação.
 

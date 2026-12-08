@@ -4,7 +4,7 @@ Como o Balcão sobe sozinho a partir de um clone limpo e mantém múltiplas cóp
 
 ## Comandos
 - **Subir**: `./scripts/up.sh`
-- **Derrubar**: `./scripts/down.sh`
+- **Derrubar**: `./scripts/down.sh` (ou `./scripts/down.sh --clean` ao descartar uma cópia para remover também o volume Docker)
 
 ## O que `./scripts/up.sh` faz
 1. Valida `Node.js >= 22` e configura `git config core.hooksPath .githooks`.
