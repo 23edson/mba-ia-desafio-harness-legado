@@ -3,6 +3,34 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
+const g4Patterns = [
+  {
+    group: ['@prisma/client', '@prisma/client/*', '**/repositories/*', '**/repositories/**'],
+    message: 'G4: api/src/http/ nao pode importar @prisma/client nem api/src/repositories/',
+  },
+]
+
+const g5ImportPatterns = [
+  {
+    group: ['process', 'node:process'],
+    message: 'G5: import de process/node:process permitido apenas em api/src/config/',
+  },
+]
+
+const g6Patterns = [
+  {
+    group: ['express', 'express/*', 'multer', 'multer/*', '**/http/*', '**/http/**'],
+    message: 'G6: api/src/services/ nao pode importar express, multer nem api/src/http/',
+  },
+]
+
+const g7Patterns = [
+  {
+    group: ['openai', 'openai/*'],
+    message: 'G7: openai permitido apenas em api/src/integrations/',
+  },
+]
+
 export default tseslint.config(
   {
     ignores: ['**/node_modules/**', '**/dist/**', '**/.runtime/**', 'kit-gates/**', 'blackbox/**'],
@@ -10,7 +38,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['api/src/**/*.{ts,tsx}'],
+    files: ['api/src/**/*.{ts,tsx}', 'api/prisma/**/*.{ts,tsx}', 'api/test/**/*.{ts,tsx}'],
     languageOptions: {
       globals: globals.node,
     },
@@ -24,7 +52,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['api/src/**/*.ts'],
+    files: ['api/src/**/*.{ts,tsx}'],
     ignores: ['api/src/config/**'],
     rules: {
       'no-restricted-properties': [
@@ -42,59 +70,85 @@ export default tseslint.config(
           message: 'G5: globalThis.process.env permitido apenas em api/src/config/',
         },
         {
-          selector: "VariableDeclarator[init.name='process'] ObjectPattern > Property[key.name='env']",
-          message: 'G5: desestruturacao de process.env permitida apenas em api/src/config/',
+          selector: "MemberExpression[object.property.name='process'][property.value='env']",
+          message: "G5: globalThis.process['env'] permitido apenas em api/src/config/",
+        },
+        {
+          selector: "MemberExpression[object.name='globalThis'][property.value='process']",
+          message: "G5: globalThis['process'] permitido apenas em api/src/config/",
+        },
+        {
+          selector: "MemberExpression[object.name='global'][property.value='process']",
+          message: "G5: global['process'] permitido apenas em api/src/config/",
+        },
+        {
+          selector: "VariableDeclarator[init.name='process']",
+          message: 'G5: referencia/desestruturacao de process permitida apenas em api/src/config/',
+        },
+        {
+          selector: "VariableDeclarator[init.expression.name='process']",
+          message: 'G5: referencia a process permitida apenas em api/src/config/',
+        },
+        {
+          selector: "VariableDeclarator[init.property.name='process']",
+          message: 'G5: referencia a globalThis.process permitida apenas em api/src/config/',
+        },
+        {
+          selector: "VariableDeclarator[init.property.value='process']",
+          message: "G5: referencia a globalThis['process'] permitida apenas em api/src/config/",
+        },
+        {
+          selector: "VariableDeclarator[init.name='globalThis'] ObjectPattern > Property[key.name='process']",
+          message: 'G5: desestruturacao de process em globalThis permitida apenas em api/src/config/',
+        },
+        {
+          selector: "AssignmentExpression[right.name='process']",
+          message: 'G5: atribuicao de process permitida apenas em api/src/config/',
+        },
+        {
+          selector: "AssignmentPattern[right.name='process']",
+          message: 'G5: parametro default process permitido apenas em api/src/config/',
+        },
+        {
+          selector: "CallExpression[callee.name='require'][arguments.0.value=/^(node:)?process$/]",
+          message: 'G5: require(process) permitido apenas em api/src/config/',
+        },
+        {
+          selector: "ImportExpression[source.value=/^(node:)?process$/]",
+          message: 'G5: import(process) permitido apenas em api/src/config/',
         },
       ],
     },
   },
   {
-    files: ['api/src/http/**/*.ts'],
+    files: ['api/src/**/*.{ts,tsx}'],
+    ignores: ['api/src/config/**', 'api/src/integrations/**'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['@prisma/client', '@prisma/client/*', '**/repositories/*', '**/repositories/**'],
-              message: 'G4: api/src/http/ nao pode importar @prisma/client nem api/src/repositories/',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { patterns: [...g5ImportPatterns, ...g7Patterns] }],
     },
   },
   {
-    files: ['api/src/services/**/*.ts'],
+    files: ['api/src/config/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['express', 'express/*', 'multer', 'multer/*', '**/http/*', '**/http/**'],
-              message: 'G6: api/src/services/ nao pode importar express, multer nem api/src/http/',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { patterns: g7Patterns }],
     },
   },
   {
-    files: ['api/src/**/*.ts', 'web/src/**/*.{ts,tsx}'],
-    ignores: ['api/src/integrations/**'],
+    files: ['api/src/integrations/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['openai', 'openai/*'],
-              message: 'G7: openai permitido apenas em api/src/integrations/',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { patterns: g5ImportPatterns }],
+    },
+  },
+  {
+    files: ['api/src/http/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [...g4Patterns, ...g5ImportPatterns, ...g7Patterns] }],
+    },
+  },
+  {
+    files: ['api/src/services/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [...g6Patterns, ...g5ImportPatterns, ...g7Patterns] }],
     },
   },
   {
@@ -113,6 +167,7 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
       ],
       '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports' }],
+      'no-restricted-imports': ['error', { patterns: g7Patterns }],
     },
   },
   {
@@ -132,6 +187,14 @@ export default tseslint.config(
         {
           selector: "VariableDeclarator[init.type='MetaProperty']",
           message: 'G5: referencia a import.meta permitida apenas em web/src/config/',
+        },
+        {
+          selector: "VariableDeclarator[init.expression.type='MetaProperty']",
+          message: 'G5: referencia a import.meta permitida apenas em web/src/config/',
+        },
+        {
+          selector: "AssignmentExpression[right.type='MetaProperty']",
+          message: 'G5: atribuicao de import.meta permitida apenas em web/src/config/',
         },
       ],
     },

@@ -367,7 +367,7 @@ async function cmdUp() {
   }
 }
 
-async function cmdDown() {
+async function cmdDown(clean = false) {
   if (!fs.existsSync(RUNTIME_DIR)) return
   const releaseCopy = await acquireLock(COPY_LOCK_DIR)
   try {
@@ -375,7 +375,8 @@ async function cmdDown() {
     await stopTrackedProcesses()
     if (cfg?.composeProject) {
       try {
-        execFileSync('docker', ['compose', '-p', cfg.composeProject, 'down'], {
+        const composeArgs = ['compose', '-p', cfg.composeProject, 'down', ...(clean ? ['-v', '--remove-orphans'] : [])]
+        execFileSync('docker', composeArgs, {
           cwd: ROOT_DIR,
           env: { ...process.env, DB_PORT: String(cfg.dbPort || 5432) },
           stdio: 'inherit',
@@ -409,11 +410,11 @@ if (cmd === 'up') {
     process.exit(1)
   })
 } else if (cmd === 'down') {
-  cmdDown().catch((err) => {
+  cmdDown(process.argv.includes('--clean')).catch((err) => {
     console.error(err.message || err)
     process.exit(1)
   })
 } else {
-  console.error('Uso: runtime.mjs <up|down>')
+  console.error('Uso: runtime.mjs <up|down [--clean]>')
   process.exit(2)
 }

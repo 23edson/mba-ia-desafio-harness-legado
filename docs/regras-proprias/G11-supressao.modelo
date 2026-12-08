@@ -1,3 +1,2 @@
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const _suprimido = 1
-export const regraG11 = 'supressao'
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const regraG11: any = 'supressao'

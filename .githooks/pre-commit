@@ -9,6 +9,11 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
+if ! node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 22 ? 0 : 1)"; then
+  echo "pre-commit: Node.js >= 22 obrigatorio (encontrado $(node -v))." >&2
+  exit 1
+fi
+
 for dir in "." "api" "web"; do
   if [ ! -d "$ROOT_DIR/$dir/node_modules" ]; then
     echo "pre-commit: dependencias ausentes em $dir/. Rode ./scripts/up.sh antes de commitar." >&2
@@ -26,4 +31,4 @@ echo "[pre-commit] Verificando tipos (G1)..."
 (cd "$ROOT_DIR/web" && ./node_modules/.bin/tsc --noEmit) || fail "erro de tipo em web/"
 
 echo "[pre-commit] Verificando lint (G2)..."
-"$ROOT_DIR/node_modules/.bin/eslint" --max-warnings=0 "$ROOT_DIR/api/src" "$ROOT_DIR/web/src" || fail "erro de lint"
+"$ROOT_DIR/node_modules/.bin/eslint" --max-warnings=0 "$ROOT_DIR/api/src" "$ROOT_DIR/api/prisma" "$ROOT_DIR/api/test" "$ROOT_DIR/web/src" || fail "erro de lint"

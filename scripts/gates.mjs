@@ -1,7 +1,9 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..')
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.runtime', 'kit-gates', 'blackbox', '.git'])
@@ -77,7 +79,7 @@ function checkG1() {
 // G2 + ESLint-enforced G4/G5/G6/G7/G8
 function checkEslint() {
   const eslintBin = path.join(ROOT_DIR, 'node_modules', '.bin', 'eslint')
-  const res = runCmd(eslintBin, ['--max-warnings=0', '--format', 'json', 'api/src', 'web/src'])
+  const res = runCmd(eslintBin, ['--max-warnings=0', '--format', 'json', 'api/src', 'api/prisma', 'api/test', 'web/src'])
   if (res.error || res.status === 2) {
     addViolation('G2', 'eslint.config.mjs', '(erro-de-ferramenta)')
     return
@@ -97,7 +99,10 @@ function checkEslint() {
         addViolation('G2', file)
         continue
       }
-      if (ruleId === 'no-restricted-syntax' || ruleId === 'no-restricted-properties') {
+      const tag = msg.message?.match(/\b(G\d+):/)?.[1]
+      if (tag) {
+        addViolation(tag, file)
+      } else if (ruleId === 'no-restricted-syntax' || ruleId === 'no-restricted-properties') {
         addViolation('G5', file)
       } else if (ruleId === 'no-restricted-imports') {
         if (file.startsWith('api/src/http/')) addViolation('G4', file)
@@ -186,7 +191,7 @@ function checkDependencies() {
 
   // Fallback for dynamic import()/require(), subpaths, and exact relative path checks
   const tsFiles = [...walkFiles('api/src', (f) => /\.(ts|tsx)$/.test(f)), ...walkFiles('web/src', (f) => /\.(ts|tsx)$/.test(f))]
-  const specRegex = /(?:from\s+|import\s*\(|require\s*\(\s*|import\s+[^;]*?=\s*require\s*\(\s*)['"]([^'"]+)['"]/g
+  const specRegex = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+[^;]*?=\s*require\s*\(\s*)['"]([^'"]+)['"]/g
   for (const file of tsFiles) {
     const text = fs.readFileSync(path.join(ROOT_DIR, file), 'utf8')
     const fileDir = path.posix.dirname(file)
@@ -271,9 +276,11 @@ function checkG10() {
 }
 
 // G11: Meta-integrity & zero suppressions
-function checkG11() {
+async function checkG11() {
   const codeFiles = [
     ...walkFiles('api/src', (f) => /\.(ts|tsx|js|jsx|mts|cts)$/.test(f)),
+    ...walkFiles('api/prisma', (f) => /\.(ts|tsx|js|jsx|mts|cts)$/.test(f)),
+    ...walkFiles('api/test', (f) => /\.(ts|tsx|js|jsx|mts|cts)$/.test(f)),
     ...walkFiles('web/src', (f) => /\.(ts|tsx|js|jsx|mts|cts)$/.test(f)),
   ]
   for (const file of codeFiles) {
@@ -286,26 +293,102 @@ function checkG11() {
     const tsPath = `${ws}/tsconfig.json`
     try {
       const cfg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, tsPath), 'utf8'))
-      if (cfg?.compilerOptions?.strict !== true) addViolation('G11', tsPath)
+      const inc = Array.isArray(cfg?.include) ? cfg.include : []
+      const exc = Array.isArray(cfg?.exclude) ? cfg.exclude.join(' ') : ''
+      const hasSrc = inc.includes('src') && (ws === 'web' || (inc.includes('prisma') && inc.includes('test')))
+      if (cfg?.compilerOptions?.strict !== true || !hasSrc || /(^|\W)(src|prisma|test)(\W|$)/.test(exc)) {
+        addViolation('G11', tsPath)
+      }
     } catch {
       addViolation('G11', tsPath)
     }
   }
-  const eslintCfg = fs.readFileSync(path.join(ROOT_DIR, 'eslint.config.mjs'), 'utf8')
-  const firstIgnoreBlock = eslintCfg.match(/ignores\s*:\s*\[([^\]]*)\]/)?.[1] || ''
-  if (/api\/src|web\/src|\*\*\/src/.test(firstIgnoreBlock)) {
+
+  try {
+    const mod = await import(`${pathToFileURL(path.join(ROOT_DIR, 'eslint.config.mjs')).href}?t=${Date.now()}`)
+    const configs = Array.isArray(mod.default) ? mod.default : []
+    const allowedScopedIgnores = new Set(['api/src/config/**', 'api/src/integrations/**', 'web/src/config/**'])
+    const protectedRules = new Set([
+      '@typescript-eslint/no-explicit-any',
+      '@typescript-eslint/no-unused-vars',
+      '@typescript-eslint/consistent-type-imports',
+      'no-restricted-properties',
+      'no-restricted-syntax',
+      'no-restricted-imports',
+    ])
+    for (const block of configs) {
+      const ignores = Array.isArray(block?.ignores) ? block.ignores : []
+      if (!block?.files && ignores.some((p) => /(api\/|web\/|src|prisma|test|\*\.tsx?)/.test(p))) {
+        addViolation('G11', 'eslint.config.mjs')
+      }
+      if (block?.files && ignores.length > 0) {
+        const ruleKeys = Object.keys(block?.rules || {})
+        const onlyRestricted = ruleKeys.length > 0 && ruleKeys.every((k) => k.startsWith('no-restricted-'))
+        if (!onlyRestricted || ignores.some((p) => !allowedScopedIgnores.has(p))) {
+          addViolation('G11', 'eslint.config.mjs')
+        }
+      }
+      for (const [ruleName, ruleVal] of Object.entries(block?.rules || {})) {
+        if (!protectedRules.has(ruleName)) continue
+        const sev = Array.isArray(ruleVal) ? ruleVal[0] : ruleVal
+        if (sev === 'off' || sev === 0 || sev === 'warn' || sev === 1) {
+          addViolation('G11', 'eslint.config.mjs')
+        }
+      }
+    }
+  } catch {
     addViolation('G11', 'eslint.config.mjs')
   }
+
   try {
     const knipCfg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'knip.json'), 'utf8'))
+    const ignoreKeys = [
+      'ignore',
+      'ignoreDependencies',
+      'ignoreBinaries',
+      'ignoreIssues',
+      'ignoreMembers',
+      'ignoreUnresolved',
+      'ignoreWorkspaces',
+      'exclude',
+    ]
+    const hasRelaxation = (obj) => {
+      if (!obj || typeof obj !== 'object') return false
+      if (obj.ignoreExportsUsedInFile) return true
+      return ignoreKeys.some((k) => {
+        const v = obj[k]
+        return Array.isArray(v) ? v.length > 0 : Boolean(v)
+      })
+    }
+    if (hasRelaxation(knipCfg)) {
+      addViolation('G11', 'knip.json')
+    }
     for (const ws of ['api', 'web']) {
       const wsCfg = knipCfg?.workspaces?.[ws]
-      if (!wsCfg || (wsCfg.ignore && wsCfg.ignore.length > 0) || (wsCfg.ignoreDependencies && wsCfg.ignoreDependencies.length > 0)) {
+      if (!wsCfg || hasRelaxation(wsCfg)) {
         addViolation('G11', 'knip.json')
       }
     }
   } catch {
     addViolation('G11', 'knip.json')
+  }
+
+  try {
+    const require = createRequire(import.meta.url)
+    const depCfg = require(path.join(ROOT_DIR, '.dependency-cruiser.cjs'))
+    const excludePath = depCfg?.options?.exclude?.path || ''
+    if (/(api\/src|web\/src|\bsrc\b)/.test(excludePath)) {
+      addViolation('G11', '.dependency-cruiser.cjs')
+    }
+    const forbidden = Array.isArray(depCfg?.forbidden) ? depCfg.forbidden : []
+    for (const prefix of ['G4-', 'G6-', 'G7-', 'G8-', 'G9-']) {
+      const rule = forbidden.find((r) => typeof r?.name === 'string' && r.name.startsWith(prefix))
+      if (!rule || rule.severity !== 'error') {
+        addViolation('G11', '.dependency-cruiser.cjs')
+      }
+    }
+  } catch {
+    addViolation('G11', '.dependency-cruiser.cjs')
   }
 }
 
@@ -361,7 +444,7 @@ checkEslint()
 checkG3()
 checkDependencies()
 checkG10()
-checkG11()
+await checkG11()
 checkG12()
 checkG13()
 
