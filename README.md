@@ -83,14 +83,16 @@ Validação com o kit oficial (`kit-gates/verificar.sh`): **19/19 violações `b
 Os modelos ficam versionados fora de `src/` em [docs/regras-proprias/](./docs/regras-proprias/) e são aplicados/desfeitos via [scripts/violacao.sh](./scripts/violacao.sh):
 
 ```bash
+> Como `G11` e `G12` criam um arquivo isolado sem consumidores para demonstrar a regra, o `gates.sh` também lista `G10` para esse mesmo arquivo.
+
 # Testar G11 (comentário de supressão)
 ./scripts/violacao.sh G11 aplicar
-./scripts/gates.sh   # falha com: G11 api/src/services/violacao-g11.ts
+./scripts/gates.sh   # falha com: G10 e G11 em api/src/services/violacao-g11.ts
 ./scripts/violacao.sh G11 desfazer
 
 # Testar G12 (endereço fixo fora de config/)
 ./scripts/violacao.sh G12 aplicar
-./scripts/gates.sh   # falha com: G12 api/src/services/violacao-g12.ts
+./scripts/gates.sh   # falha com: G10 e G12 em api/src/services/violacao-g12.ts
 ./scripts/violacao.sh G12 desfazer
 
 # Testar G13 (caminho inexistente no AGENTS.md)

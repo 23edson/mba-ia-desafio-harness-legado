@@ -190,8 +190,21 @@ function checkDependencies() {
   }
 
   // Fallback for dynamic import()/require(), subpaths, and exact relative path checks
-  const tsFiles = [...walkFiles('api/src', (f) => /\.(ts|tsx)$/.test(f)), ...walkFiles('web/src', (f) => /\.(ts|tsx)$/.test(f))]
-  const specRegex = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+[^;]*?=\s*require\s*\(\s*)['"]([^'"]+)['"]/g
+  const codeExt = /\.(ts|tsx|js|jsx|mts|cts)$/
+  const webRootFiles = fs.existsSync(path.join(ROOT_DIR, 'web'))
+    ? fs
+        .readdirSync(path.join(ROOT_DIR, 'web'), { withFileTypes: true })
+        .filter((d) => d.isFile() && codeExt.test(d.name))
+        .map((d) => `web/${d.name}`)
+    : []
+  const tsFiles = [
+    ...walkFiles('api/src', (f) => codeExt.test(f)),
+    ...walkFiles('api/prisma', (f) => codeExt.test(f)),
+    ...walkFiles('api/test', (f) => codeExt.test(f)),
+    ...walkFiles('web/src', (f) => codeExt.test(f)),
+    ...webRootFiles,
+  ]
+  const specRegex = /(?:from\s+|import\s+|import\s*\(\s*|require\s*\(\s*|import\s+[^;]*?=\s*require\s*\(\s*)['"]([^'"]+)['"]/g
   for (const file of tsFiles) {
     const text = fs.readFileSync(path.join(ROOT_DIR, file), 'utf8')
     const fileDir = path.posix.dirname(file)
@@ -209,6 +222,7 @@ function checkDependencies() {
           resolved.startsWith('express/') ||
           resolved === 'multer' ||
           resolved.startsWith('multer/') ||
+          resolved === 'api/src/http' ||
           resolved.startsWith('api/src/http/')
         ) {
           addViolation('G6', file)
@@ -285,7 +299,7 @@ async function checkG11() {
   ]
   for (const file of codeFiles) {
     const content = fs.readFileSync(path.join(ROOT_DIR, file), 'utf8')
-    if (/(eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck)/.test(content)) {
+    if (/(\/\*\s*eslint\b|eslint-disable|@ts-ignore|@ts-expect-error|@ts-nocheck)/.test(content)) {
       addViolation('G11', file)
     }
   }
@@ -318,7 +332,7 @@ async function checkG11() {
     ])
     for (const block of configs) {
       const ignores = Array.isArray(block?.ignores) ? block.ignores : []
-      if (!block?.files && ignores.some((p) => /(api\/|web\/|src|prisma|test|\*\.tsx?)/.test(p))) {
+      if (!block?.files && ignores.some((p) => /(api\/|web\/|src|prisma|test|\*\.(?:ts|tsx|js|jsx|mts|cts))/.test(p))) {
         addViolation('G11', 'eslint.config.mjs')
       }
       if (block?.files && ignores.length > 0) {
@@ -460,7 +474,7 @@ if (sorted.length === 0) {
   process.exit(0)
 }
 
-console.log(`Gates falharam (${sorted.length} violacoes):`)
+console.log(`Gates falharam (${sorted.length === 1 ? '1 violacao' : `${sorted.length} violacoes`}):`)
 for (const v of sorted) {
   console.log(v.extra ? `${v.id} ${v.file} ${v.extra}` : `${v.id} ${v.file}`)
 }

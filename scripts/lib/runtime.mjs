@@ -253,10 +253,32 @@ async function waitPortFreed(port, timeoutMs = 4000) {
 async function cmdUp() {
   fs.mkdirSync(RUNTIME_DIR, { recursive: true })
   const releaseCopy = await acquireLock(COPY_LOCK_DIR)
+  let releaseGlobal = null
+  let cleaningUp = false
+  const handleSignal = async (sig) => {
+    if (cleaningUp) return
+    cleaningUp = true
+    try {
+      await stopTrackedProcesses()
+    } finally {
+      releaseGlobal?.()
+      releaseCopy()
+      process.exit(sig === 'SIGINT' ? 130 : 143)
+    }
+  }
+  const onSigint = () => void handleSignal('SIGINT')
+  const onSigterm = () => void handleSignal('SIGTERM')
+  process.once('SIGINT', onSigint)
+  process.once('SIGTERM', onSigterm)
   try {
+    try {
+      execFileSync('docker', ['info'], { stdio: 'ignore' })
+    } catch {
+      throw new Error('Docker daemon inacessivel. Inicie o Docker e tente novamente.')
+    }
     await stopTrackedProcesses()
 
-    const releaseGlobal = await acquireLock(GLOBAL_PORTS_LOCK_DIR)
+    releaseGlobal = await acquireLock(GLOBAL_PORTS_LOCK_DIR)
     let cfg
     let startedPids = null
     try {
@@ -353,7 +375,8 @@ async function cmdUp() {
       }
       throw err
     } finally {
-      releaseGlobal()
+      releaseGlobal?.()
+      releaseGlobal = null
     }
 
     console.log('')
@@ -363,6 +386,8 @@ async function cmdUp() {
     console.log(`- Banco:  ${cfg.databaseUrl} (projeto Docker: ${cfg.composeProject})`)
     console.log(`- Anexos: ${cfg.uploadDir}`)
   } finally {
+    process.off('SIGINT', onSigint)
+    process.off('SIGTERM', onSigterm)
     releaseCopy()
   }
 }

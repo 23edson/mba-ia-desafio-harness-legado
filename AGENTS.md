@@ -5,7 +5,7 @@ Porta de entrada para agentes neste repositório (`CLAUDE.md` e `GEMINI.md` apon
 ## Topologia e Pastas Fixas (Não Mover/Renomear)
 - `api/` (Express + Prisma + Postgres): `src/main.ts`, `src/config/`, `src/domain/`, `src/http/`, `src/services/`, `src/repositories/`, `src/integrations/`, `src/jobs/triage-worker.ts`, `src/**/*.test.ts`, `prisma/seed.ts`.
 - `web/` (React + Vite): `src/`, entrada `src/main.tsx`.
-- `blackbox/`: suíte caixa-preta da API (`cd blackbox && API_URL=<url> npm test`, usando a URL da API impressa por `./scripts/up.sh`).
+- `blackbox/`: suíte caixa-preta da API (`cd blackbox && npm ci && API_URL=<url> npm test`, usando a URL da API impressa por `./scripts/up.sh`).
 - `kit-gates/`: validador oficial dos gates (`bash kit-gates/verificar.sh . "<comando>"`).
 
 ## Comandos Atuais

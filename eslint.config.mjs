@@ -19,7 +19,7 @@ const g5ImportPatterns = [
 
 const g6Patterns = [
   {
-    group: ['express', 'express/*', 'multer', 'multer/*', '**/http/*', '**/http/**'],
+    group: ['express', 'express/*', 'multer', 'multer/*', '**/http', '**/http/*', '**/http/**'],
     message: 'G6: api/src/services/ nao pode importar express, multer nem api/src/http/',
   },
 ]
@@ -38,7 +38,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['api/src/**/*.{ts,tsx}', 'api/prisma/**/*.{ts,tsx}', 'api/test/**/*.{ts,tsx}'],
+    files: ['api/src/**/*.{ts,tsx,mts,cts,js,jsx}', 'api/prisma/**/*.{ts,tsx,mts,cts,js,jsx}', 'api/test/**/*.{ts,tsx,mts,cts,js,jsx}'],
     languageOptions: {
       globals: globals.node,
     },
@@ -52,7 +52,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['api/src/**/*.{ts,tsx}'],
+    files: ['api/src/**/*.{ts,tsx,mts,cts,js,jsx}'],
     ignores: ['api/src/config/**'],
     rules: {
       'no-restricted-properties': [
@@ -121,10 +121,16 @@ export default tseslint.config(
     },
   },
   {
-    files: ['api/src/**/*.{ts,tsx}'],
+    files: ['api/src/**/*.{ts,tsx,mts,cts,js,jsx}'],
     ignores: ['api/src/config/**', 'api/src/integrations/**'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [...g5ImportPatterns, ...g7Patterns] }],
+    },
+  },
+  {
+    files: ['api/prisma/**/*.{ts,tsx,mts,cts,js,jsx}', 'api/test/**/*.{ts,tsx,mts,cts,js,jsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: g7Patterns }],
     },
   },
   {
@@ -140,19 +146,19 @@ export default tseslint.config(
     },
   },
   {
-    files: ['api/src/http/**/*.{ts,tsx}'],
+    files: ['api/src/http/**/*.{ts,tsx,mts,cts,js,jsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [...g4Patterns, ...g5ImportPatterns, ...g7Patterns] }],
     },
   },
   {
-    files: ['api/src/services/**/*.{ts,tsx}'],
+    files: ['api/src/services/**/*.{ts,tsx,mts,cts,js,jsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [...g6Patterns, ...g5ImportPatterns, ...g7Patterns] }],
     },
   },
   {
-    files: ['web/src/**/*.{ts,tsx}'],
+    files: ['web/src/**/*.{ts,tsx,mts,cts,js,jsx}'],
     plugins: {
       'react-hooks': reactHooks,
     },
@@ -171,7 +177,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['web/src/**/*.{ts,tsx}'],
+    files: ['web/src/**/*.{ts,tsx,mts,cts,js,jsx}'],
     ignores: ['web/src/config/**'],
     rules: {
       'no-restricted-syntax': [

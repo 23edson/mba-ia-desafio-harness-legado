@@ -34,7 +34,10 @@ web/src/  ──(HTTP JSON / Multipart)──▶  api/src/http/  ──▶  api/
 - `api/src/main.ts`, `api/src/config/`, `api/src/domain/`, `api/src/http/`, `api/src/services/`, `api/src/repositories/`, `api/src/integrations/`, `api/src/jobs/triage-worker.ts`, `api/src/**/*.test.ts`
 - `web/src/`, `web/src/main.tsx`
 
+## Wiring
+- `api/src/main.ts` conecta repositórios (`api/src/repositories/`), serviços (`api/src/services/`) e a camada HTTP (`api/src/http/app.ts`).
+
 ## Como Verificar
 - Typecheck: `cd api && npx tsc --noEmit` e `cd web && npx tsc --noEmit`
 - Testes unitários da API: `cd api && npm test`
-- Contrato HTTP completo (com API e worker no ar): `cd blackbox && API_URL=<url> npm test`
+- Contrato HTTP completo (com API e worker no ar): `cd blackbox && npm ci && API_URL=<url> npm test`

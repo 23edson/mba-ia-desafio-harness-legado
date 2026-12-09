@@ -10,11 +10,11 @@
         "src/**/*.test.ts",
         "test/**/*.ts"
       ],
-      "project": ["src/**/*.ts", "prisma/**/*.ts", "test/**/*.ts"]
+      "project": ["src/**/*.{ts,tsx,mts,cts,js,jsx}", "prisma/**/*.{ts,tsx,mts,cts,js,jsx}", "test/**/*.{ts,tsx,mts,cts,js,jsx}"]
     },
     "web": {
       "entry": ["src/main.tsx", "vite.config.ts"],
-      "project": ["src/**/*.{ts,tsx}"]
+      "project": ["src/**/*.{ts,tsx,mts,cts,js,jsx}"]
     }
   }
 }
